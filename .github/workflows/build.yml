@@ -3,6 +3,8 @@ name: Build Mod
 on:
   push:
   workflow_dispatch:
+permissions:
+  contents: write
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -13,16 +15,17 @@ jobs:
           distribution: temurin
           java-version: 21
       - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '9.2.1'
       - name: Unpack project
-        run: |
-          rm -rf proj && mkdir -p proj
-          unzip -o "$(ls *.zip | head -n1)" -d proj
-          if [ ! -f proj/build.gradle ] && [ -d proj/* ] && [ -f proj/*/build.gradle ]; then
-            mv proj/*/* proj/ 2>/dev/null || true
-          fi
+        run: unzip -o neptyn-sky-hd-src.zip -d proj
       - name: Build
         run: cd proj && gradle build --no-daemon
       - uses: actions/upload-artifact@v4
         with:
           name: myclient-jar
           path: proj/build/libs/*.jar
+      - name: Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "build-${{ github.run_number }}" proj/build/libs/neptyn-1.0.0.jar --latest --notes "Neptyn"
